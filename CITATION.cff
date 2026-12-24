@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "Please cite the accompanying DAS paper when using this software."
+title: "DAS-Wave"
+type: software
+license: MIT
+authors:
+  - {family-names: Li, given-names: Guanghao}
+  - {family-names: Su, given-names: Zihan}
+  - {family-names: Yu, given-names: Hao}
+  - {family-names: Jiang, given-names: Jinyang}
+  - {family-names: Ren, given-names: Tao}
+  - {family-names: Li, given-names: Zehao}
+  - {family-names: Lu, given-names: Feng}
+  - {family-names: Tang, given-names: Ming}
+  - {family-names: Yuan, given-names: Chun}
+url: "https://arxiv.org/abs/2609.34538"

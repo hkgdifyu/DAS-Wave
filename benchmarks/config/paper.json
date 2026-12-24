@@ -1,0 +1,15 @@
+{
+  "models": {
+    "huginn": {"steps": 2, "torch_gsm8k": 4.12, "sglang_gsm8k": 3.50},
+    "raven-llama": {"steps": 1, "torch_gsm8k": 5.36, "sglang_gsm8k": 2.96},
+    "raven-olmo": {"steps": 1, "torch_gsm8k": 5.54, "sglang_gsm8k": 3.84},
+    "raven-tinyllama": {"steps": 1, "torch_gsm8k": 6.34, "sglang_gsm8k": 2.97}
+  },
+  "wave": {"mode":"wave","gamma":32,"jacobi_rounds":24,"w_init":2,"growth":1},
+  "tasks": {
+    "gsm8k": {"cap":512,"stops":["Q:","</s>","<|im_end|>"]},
+    "math500": {"cap":1024,"stops":["Problem:","</s>","<|im_end|>"]},
+    "humaneval": {"cap":512,"stops":["\ndef ","\nclass ","\nif __name__","\nprint("]},
+    "mbpp": {"cap":512,"stops":["\ndef ","\nclass ","\nif __name__","\nprint("]}
+  }
+}

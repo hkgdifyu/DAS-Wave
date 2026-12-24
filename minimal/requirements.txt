@@ -1,0 +1,6 @@
+torch>=2.8,<2.9
+transformers==4.57.1
+accelerate>=1
+sentencepiece
+safetensors
+protobuf

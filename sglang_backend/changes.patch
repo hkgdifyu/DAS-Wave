@@ -1,0 +1,95 @@
+--- a/sglang_recurrent/modeling/contracts.py
++++ b/sglang_recurrent/modeling/contracts.py
+@@ -56,0 +57,2 @@
++    if bool(getattr(config, "qk_bias", False)) and config.hidden_size == 5280:
++        return RecurrentModelSpec("raven", "huginn_sandwich")
+--- a/sglang_recurrent/modeling/raven.py
++++ b/sglang_recurrent/modeling/raven.py
+@@ -128,0 +129,3 @@
++    if block_layout == "huginn_sandwich":
++        from .huginn import build_huginn
++        return build_huginn(config, quant_config, prefix)
+@@ -196,0 +200,3 @@
++    if block_layout == "huginn_sandwich":
++        from .huginn import map_huginn_component
++        return map_huginn_component(target), None
+--- a/sglang_recurrent/modeling/serving.py
++++ b/sglang_recurrent/modeling/serving.py
+@@ -12,0 +13 @@
++from sglang.srt.layers.logits_processor import LogitsMetadata
+@@ -160,0 +162,4 @@
++            if self.spec.block_layout == 'huginn_sandwich' and name == 'freqs_cis':
++                from .huginn import load_huginn_freqs
++                load_huginn_freqs(self, weight)
++                continue
+@@ -208,0 +214,44 @@
++        # Set only by the isolated one-request native DAS adapter. A null
++        # context retains the original full-target execution/capture path.
++        self.das_context = None
++        self.das_last_raw_hidden = None
++
++    def _das_all_logits(self, state, forward_batch):
++        hidden = state.hidden
++        if getattr(self.post_executor, "input_norm", None) is not None:
++            hidden = self.post_executor.input_norm(hidden)
++        for block in self.post_executor.blocks:
++            hidden = block(state.positions, hidden, forward_batch)
++        if self.post_executor.final_norm is not None:
++            hidden = self.post_executor.final_norm(hidden)
++        metadata = LogitsMetadata.from_forward_batch(forward_batch)
++        # Drafting and verification use one logit vector per position.
++        # The one-row decode graph buffer cannot hold the whole block.
++        metadata.next_token_logits_buffer = None
++        logits = self.post_executor.logits_processor._get_logits(
++            hidden, self.post_executor.lm_head, metadata
++        )
++        return LogitsProcessorOutput(next_token_logits=logits)
++
++    def _das_draft(self, input_ids, positions, forward_batch, input_embeds):
++        context = self.das_context
++        assert self.spec.family == "raven"
++        steps = int(context["steps"])
++        assert 0 < steps <= self.recurrent_steps
++        pre = len(self.pre_executor.blocks)
++        core = len(self.recurrent_executor.blocks)
++        self._number_attention("pre", 0)
++        state = self.pre_executor(input_ids, positions, forward_batch, input_embeds=input_embeds)
++        if context.get("hidden") is not None:
++            assert context["hidden"].shape == state.hidden.shape
++            state.hidden = context["hidden"]
++        depth = self.recurrent_steps - 1
++        for _ in range(steps):
++            # Prefix entries were produced by the full target. Active entries
++            # are overwritten with the current draft K/V before attention.
++            self._number_attention("recurrent", pre + depth * core)
++            state = self.recurrent_executor(state, forward_batch)
++        self.das_last_raw_hidden = state.hidden.detach().clone()
++        # Post layers have one full-target slot, independent of draft depth.
++        self._number_attention("post", pre + self.recurrent_steps * core)
++        return self._das_all_logits(state, forward_batch)
+@@ -239,0 +289,2 @@
++        if self.das_context and self.das_context.get("draft", False):
++            return self._das_draft(input_ids, positions, forward_batch, input_embeds)
+@@ -246,0 +298,2 @@
++        if self.das_context and self.das_context.get("all_logits", False):
++            return self._das_all_logits(state, forward_batch)
+--- a/sglang_recurrent/integrations/flashinfer.py
++++ b/sglang_recurrent/integrations/flashinfer.py
+@@ -3,0 +4 @@
++import os
+@@ -98,0 +100,6 @@
++    if os.environ.get("LOOPSPEC_DISABLE_TINYGEMM") == "1":
++        reason = "Local compatibility fallback: TinyGEMM disabled identically in both arms"
++        logger.warning(reason)
++        return {"active": "torch", "reason": reason}
++
++
+@@ -112,0 +120,8 @@
++    # Local compatibility guard: FlashInfer documents TinyGEMM as SM90+.
++    # Older devices retain the original SGLang linear method in both arms.
++    if capability[0] < 9:
++        return {
++            "active": "torch",
++            "reason": "FlashInfer TinyGEMM requires SM90+; retaining SGLang backend",
++            "device_capability": capability,
++        }

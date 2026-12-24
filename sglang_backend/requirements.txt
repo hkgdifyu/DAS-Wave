@@ -1,0 +1,14 @@
+torch==2.11.0
+transformers==5.8.1
+sglang==0.5.14
+flashinfer-python==0.6.12
+pyarrow
+sentencepiece
+protobuf
+ninja
+sglang-kernel==0.4.4
+
+# The Linux sglang-kernel wheel links these shared libraries.
+nvidia-cuda-runtime==13.0.96
+nvidia-cuda-nvrtc==13.0.88
+nvidia-cublas==13.1.0.3
